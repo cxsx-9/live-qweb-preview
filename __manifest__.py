@@ -1,6 +1,6 @@
 {
     'name': 'Live QWeb PDF Preview',
-    'version': '16.0.1.0.0',
+    'version': '16.0.1.0.1',
     'category': 'Hidden/Tools',
     'summary': 'Internal utility for QWeb report development with real-time rendering and data inspection.',
     'description': """

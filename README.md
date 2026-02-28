@@ -20,7 +20,7 @@ This tool provides two rendering engines to suit your development phase:
 Run this command in your terminal (inside your Odoo `custom_addons` directory) to download and extract the module instantly:
 
 ```bash
-curl -L -o release.zip https://github.com/cxsx-9/live-qweb-preview/archive/refs/tags/v1.0.0.zip && unzip -q release.zip && rm -rf live_qweb_preview && mv live-qweb-preview-* live_qweb_preview && rm release.zip
+curl -L -o release.zip https://github.com/cxsx-9/live-qweb-preview/archive/refs/tags/v1.0.1.zip && unzip -q release.zip && rm -rf live_qweb_preview && mv live-qweb-preview-* live_qweb_preview && rm release.zip
 ```
 
 > **Note:** Don't forget to restart your Odoo service and click **"Update Apps List"** before installing.
