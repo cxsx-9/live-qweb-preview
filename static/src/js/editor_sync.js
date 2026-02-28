@@ -1,5 +1,3 @@
-console.log("🔥 Live QWeb Preview JS is running!"); 
-
 const channel = new BroadcastChannel('qweb_live_sync');
 
 // ==========================================
@@ -53,7 +51,7 @@ if (window.location.pathname === '/live_qweb/preview_page') {
     };
 }
 // ==========================================
-// 2. Logic for Screen 1 (Premium Editor Window)
+// 2. Logic for Screen 1 (Editor Window)
 // ==========================================
 else {
     const saveState = (reportName, recordSearch, turboMode) => {
@@ -61,10 +59,10 @@ else {
         if(recordSearch) localStorage.setItem('lq_record_search', recordSearch);
         localStorage.setItem('lq_turbo_mode', turboMode);
 
-        // แอบเซฟภาษาเก็บไว้ด้วย
         const langSelect = document.getElementById('lq_lang_select');
         if(langSelect) localStorage.setItem('lq_lang', langSelect.value);
     };
+
     const loadState = () => {
         return {
             reportName: localStorage.getItem('lq_report_name') || 'account.report_invoice',
@@ -73,13 +71,12 @@ else {
         };
     };
 
-    // 🌟 ฟังก์ชัน Time Machine: เซฟโค้ดเก็บไว้
     const saveSnapshot = (viewId, xmlCode) => {
         if (!viewId || !xmlCode) return;
+
         const key = `lq_snapshots_${viewId}`;
         let snapshots = JSON.parse(localStorage.getItem(key) || '[]');
-        
-        // ถ้าโค้ดไม่เปลี่ยนจากครั้งล่าสุด ไม่ต้องเซฟซ้ำให้เปลืองที่
+
         if (snapshots.length > 0 && snapshots[0].code === xmlCode) return;
 
         const now = new Date();
@@ -88,66 +85,160 @@ else {
             time: now.toLocaleTimeString(),
             code: xmlCode
         });
-        
-        if (snapshots.length > 15) snapshots.pop(); // เก็บแค่ 15 ย้อนหลังสุด
+
+        if (snapshots.length > 15) snapshots.pop();
+
         localStorage.setItem(key, JSON.stringify(snapshots));
     };
 
-    // 🌟 ฟังก์ชัน Time Machine: โหลดประวัติมาโชว์
+    const openDiffViewer = (oldCode) => {
+
+        if (!window.Diff) {
+            alert("Diff library not loaded yet. Try again.");
+            return;
+        }
+
+        const aceEditorEl = document.querySelector('.ace_editor');
+        let currentCode = '';
+
+        if (aceEditorEl && typeof ace !== 'undefined') {
+            currentCode = ace.edit(aceEditorEl).getValue();
+        } else {
+            const archField = document.querySelector('textarea[name="arch"]');
+            if (archField) currentCode = archField.value;
+        }
+
+        const diff = Diff.diffLines(currentCode, oldCode);
+
+        let html = '';
+        let added = 0;
+        let removed = 0;
+
+        diff.forEach(part => {
+
+            if (part.added) added += (part.value.match(/\n/g) || []).length;
+            if (part.removed) removed += (part.value.match(/\n/g) || []).length;
+
+            const bg =
+                part.added ? '#d4edda' :
+                part.removed ? '#f8d7da' :
+                'transparent';
+
+            const prefix =
+                part.added ? '+ ' :
+                part.removed ? '- ' :
+                '  ';
+
+            html += `
+                <div style="background:${bg}; white-space:pre-wrap;">
+                    ${prefix}${part.value.replace(/</g, '&lt;')}
+                </div>
+            `;
+        });
+
+        document.getElementById('lq_diff_content').innerHTML =
+            `<div style="margin-bottom: 15px; padding: 10px 15px; background: #ffffff; border: 1px solid #dee2e6; border-radius: 4px; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; display: flex; gap: 15px;">
+                <span style="color: #28a745; font-weight: bold;">+ ${added} Lines Added</span>
+                <span style="color: #dc3545; font-weight: bold;">- ${removed} Lines Removed</span>
+            </div>` + html;
+
+        document.getElementById('lq_diff_modal').style.display = 'flex';
+
+        document.getElementById('lq_confirm_restore').onclick = () => {
+
+            if (aceEditorEl && typeof ace !== 'undefined') {
+                ace.edit(aceEditorEl).setValue(oldCode, -1);
+            } else {
+                const archField = document.querySelector('textarea[name="arch"]');
+                if (archField) archField.value = oldCode;
+            }
+
+            document.getElementById('lq_diff_modal').style.display = 'none';
+            document.getElementById('lq_history_modal').style.display = 'none';
+        };
+
+        document.getElementById('lq_cancel_diff').onclick =
+        document.getElementById('lq_close_diff').onclick = () => {
+            document.getElementById('lq_diff_modal').style.display = 'none';
+        };
+    };
+
     const openHistory = () => {
         const viewId = new URLSearchParams(window.location.hash.substring(1)).get('id');
         const key = `lq_snapshots_${viewId}`;
         const snapshots = JSON.parse(localStorage.getItem(key) || '[]');
-        
+
         const modal = document.getElementById('lq_history_modal');
         const listContainer = document.getElementById('lq_history_list');
         modal.style.display = 'flex';
 
         if (snapshots.length === 0) {
-            listContainer.innerHTML = '<div style="text-align:center; padding: 20px; color: #64748b;">No history saved yet.<br><small>Update PDF to save a snapshot.</small></div>';
+            listContainer.innerHTML = '<div style="text-align:center; padding:20px; color: #6c757d;">No history saved yet.<br><small>Save your code to create a snapshot.</small></div>';
             return;
+        }
+
+        let currentCode = '';
+        const aceEditorEl = document.querySelector('.ace_editor');
+        if (aceEditorEl && typeof ace !== 'undefined') {
+            currentCode = ace.edit(aceEditorEl).getValue();
+        } else {
+            const archField = document.querySelector('textarea[name="arch"]');
+            if (archField) currentCode = archField.value;
         }
 
         let html = '';
         snapshots.forEach((snap, index) => {
-            // โชว์แค่ 50 ตัวอักษรแรกให้พอดูออกว่าแก้ตรงไหน
-            const previewText = snap.code.substring(0, 50).replace(/</g, '&lt;').replace(/>/g, '&gt;') + '...';
+            
+            // 🌟 2. คำนวณความต่าง (Diff Summary) เพื่อโชว์ป้าย Badge ด้านนอก
+            let diffSummaryHtml = '';
+            if (window.Diff) {
+                const diff = Diff.diffLines(currentCode, snap.code);
+                let added = 0;
+                let removed = 0;
+                
+                diff.forEach(part => {
+                    // ใช้ part.count ของ library นับบรรทัดให้เลย แม่นยำกว่าการตัด \n
+                    if (part.added) added += part.count;
+                    if (part.removed) removed += part.count;
+                });
+
+                if (added === 0 && removed === 0) {
+                    diffSummaryHtml = `<span style="color: #6c757d; font-style: italic;">No changes (Current)</span>`;
+                } else {
+                    diffSummaryHtml = `
+                        ${added > 0 ? `<span style="color: #155724; background: #d4edda; border: 1px solid #c3e6cb; padding: 2px 6px; border-radius: 3px;">+${added} lines</span>` : ''}
+                        ${removed > 0 ? `<span style="color: #721c24; background: #f8d7da; border: 1px solid #f5c6cb; padding: 2px 6px; border-radius: 3px;">-${removed} lines</span>` : ''}
+                    `;
+                }
+            } else {
+                diffSummaryHtml = `<span style="color: #6c757d;">Snapshot ID: ${snap.id}</span>`;
+            }
+
+            // 🌟 3. วาด UI พร้อมเอาป้าย Badge ไปแปะ
             html += `
                 <div style="background: #f8f9fa; padding: 12px; border-radius: 4px; margin-bottom: 8px; border: 1px solid #dee2e6; display: flex; justify-content: space-between; align-items: center;">
                     <div>
-                        <div style="color: #212529; font-weight: bold; margin-bottom: 4px;">⏱️ ${snap.time} ${index === 0 ? '<span style="color:#28a745; font-size:10px; margin-left:5px;">(Latest)</span>' : ''}</div>
-                        <div style="color: #6c757d; font-size: 11px; font-family: monospace;">${previewText}</div>
+                        <div style="color: #212529; font-weight: bold; margin-bottom: 6px;">⏱️ ${snap.time} ${index === 0 ? '<span style="color:#28a745; font-size:10px; margin-left:5px;">(Latest)</span>' : ''}</div>
+                        <div style="font-size: 11px; font-family: monospace; display: flex; gap: 6px; align-items: center;">
+                            ${diffSummaryHtml}
+                        </div>
                     </div>
-                    <button class="lq-restore-btn" data-code="${encodeURIComponent(snap.code)}" style="background: #ffffff; color: #017e84; border: 1px solid #017e84; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; transition: all 0.2s;" onmouseover="this.style.background='#eaf4f4'; this.style.color='#01696e'; this.style.borderColor='#01696e';" onmouseout="this.style.background='#ffffff'; this.style.color='#017e84'; this.style.borderColor='#017e84';">
-                        Restore
+                    <button class="lq-view-diff-btn" data-code="${encodeURIComponent(snap.code)}" style="background: #ffffff; color: #017e84; border: 1px solid #017e84; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; transition: all 0.2s;" onmouseover="this.style.background='#eaf4f4'; this.style.color='#01696e'; this.style.borderColor='#01696e';" onmouseout="this.style.background='#ffffff'; this.style.color='#017e84'; this.style.borderColor='#017e84';">
+                        View Diff
                     </button>
                 </div>
             `;
         });
+
         listContainer.innerHTML = html;
 
-        // ผูก Event ให้ปุ่ม Restore
-        document.querySelectorAll('.lq-restore-btn').forEach(btn => {
+        document.querySelectorAll('.lq-view-diff-btn').forEach(btn => {
             btn.addEventListener('click', function() {
-                if(confirm('⚠️ Are you sure? This will replace your current code with this snapshot.')) {
-                    const oldCode = decodeURIComponent(this.getAttribute('data-code'));
-                    const aceEditorEl = document.querySelector('.ace_editor');
-                    
-                    if (aceEditorEl && typeof ace !== 'undefined') {
-                        ace.edit(aceEditorEl).setValue(oldCode, -1);
-                    } else {
-                        const archField = document.querySelector('textarea[name="arch"]');
-                        if (archField) archField.value = oldCode;
-                    }
-                    
-                    document.getElementById('lq_history_modal').style.display = 'none';
-                    alert('✅ Code restored successfully!');
-                }
+                const oldCode = decodeURIComponent(this.getAttribute('data-code'));
+                openDiffViewer(oldCode);
             });
         });
     };
-
-
     
     const fetchRecords = async (reportName, searchTerm = '') => {
         const dataList = document.getElementById('lq_record_list');
@@ -210,7 +301,6 @@ else {
         } catch (e) { content.innerHTML = `<div style="color: #ef4444; padding: 20px;">❌ Connection Error</div>`; }
     };
 
-    // 🌟 2. อัปเกรด fetchLanguages ให้เก็บค่า Default ไว้
     const fetchLanguages = async () => {
         try {
             const response = await fetch('/live_qweb/api/get_languages', {
@@ -307,9 +397,13 @@ else {
 
     document.addEventListener('keydown', (e) => {
         if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
-            if (document.getElementById('qweb-live-panel')) setTimeout(triggerPdfUpdate, 300); 
+            if (document.getElementById('qweb-live-panel')) {
+                e.preventDefault();
+                setTimeout(triggerPdfUpdate, 300);
+            }
         }
     });
+
     document.addEventListener('click', (e) => {
         if ((e.target.closest('.o_form_button_save') || e.target.closest('.fa-cloud-upload')) && document.getElementById('qweb-live-panel')) {
             setTimeout(triggerPdfUpdate, 300);
@@ -322,6 +416,13 @@ else {
 
         if (isViewPage && !floatingPanel) {
             const saved = loadState();
+
+            if (!window.Diff) {
+                const script = document.createElement('script');
+                script.src = "https://cdnjs.cloudflare.com/ajax/libs/jsdiff/5.1.0/diff.min.js";
+                script.onload = () => console.log("Diff loaded");
+                document.head.appendChild(script);
+            }
             
             const htmlToInject = `
                 <div id="lq_inspect_modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.4); z-index: 10000; justify-content: center; align-items: center; backdrop-filter: blur(2px);">
@@ -344,6 +445,27 @@ else {
                             <button id="lq_btn_close_history" style="background: none; border: none; color: #6c757d; font-size: 24px; cursor: pointer; line-height: 1; padding: 0;" onmouseover="this.style.color='#dc3545'" onmouseout="this.style.color='#6c757d'">&times;</button>
                         </div>
                         <div id="lq_history_list" style="padding: 15px 20px; overflow-y: auto; flex-grow: 1; color: #212529; font-family: sans-serif;"></div>
+                    </div>
+                </div>
+            
+                <div id="lq_diff_modal" style="display:none; position:fixed; top: 0; left: 0; width: 100vw; height: 100vh; background:rgba(0,0,0,0.4); z-index:10001; justify-content:center; align-items:center; backdrop-filter: blur(2px);">
+                    <div style="background:#ffffff; width:900px; max-width:95%; max-height:85vh; display:flex; flex-direction:column; border-radius:6px; border:1px solid #dee2e6; box-shadow: 0 10px 30px rgba(0,0,0,0.15); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
+                        
+                        <div style="padding: 15px 20px; border-bottom: 1px solid #dee2e6; display: flex; justify-content: space-between; align-items: center; background: #f8f9fa; border-radius: 6px 6px 0 0;">
+                            <h3 style="margin: 0; color: #212529; font-size: 16px; font-weight: bold;">🔍 Snapshot Diff Preview</h3>
+                            <button id="lq_close_diff" style="background: none; border: none; color: #6c757d; font-size: 24px; cursor: pointer; line-height: 1; padding: 0;" onmouseover="this.style.color='#dc3545'" onmouseout="this.style.color='#6c757d'">&times;</button>
+                        </div>
+
+                        <div id="lq_diff_content" style="flex-grow:1; overflow:auto; font-family:monospace; font-size:12px; padding:15px; background:#f8f9fa; color: #212529;"></div>
+
+                        <div style="padding: 15px 20px; border-top: 1px solid #dee2e6; display: flex; justify-content: flex-end; gap: 10px; background: #ffffff; border-radius: 0 0 6px 6px;">
+                            <button id="lq_cancel_diff" style="background: #ffffff; color: #495057; border: 1px solid #ced4da; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; transition: all 0.2s;" onmouseover="this.style.background='#e9ecef'" onmouseout="this.style.background='#ffffff'">
+                                Cancel
+                            </button>
+                            <button id="lq_confirm_restore" style="background: #017e84; color: white; border: 1px solid #01696e; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 13px; transition: background 0.2s, transform 0.1s;" onmouseover="this.style.background='#01696e'" onmouseout="this.style.background='#017e84'" onmousedown="this.style.transform='scale(0.98)'" onmouseup="this.style.transform='scale(1)'">
+                                ⚡ Restore This Version
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -415,8 +537,18 @@ else {
             });
 
             // 🌟 Event สำหรับ Time Machine
-            document.getElementById('lq_btn_history_toggle').addEventListener('click', openHistory);
-            document.getElementById('lq_btn_close_history').addEventListener('click', () => document.getElementById('lq_history_modal').style.display = 'none');
+            const historyToggleBtn = document.getElementById('lq_btn_history_toggle');
+            if (historyToggleBtn) {
+                historyToggleBtn.addEventListener('click', openHistory);
+            }
+
+            const closeHistoryBtn = document.getElementById('lq_btn_close_history');
+            if (closeHistoryBtn) {
+                closeHistoryBtn.addEventListener('click', () => {
+                    const modal = document.getElementById('lq_history_modal');
+                    if (modal) modal.style.display = 'none';
+                });
+            }
 
             // ปิด Modal ถ่ากดพื้นที่สีดำข้างนอก
             window.addEventListener('click', (e) => {

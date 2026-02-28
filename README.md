@@ -9,7 +9,7 @@ This tool provides two rendering engines to suit your development phase:
 
 ## ✨ Key Features
 * **🔍 Data Inspector:** Explore target record variables (e.g., `partner_id`, `amount_total`) directly within the editor interface. Reduces the need to switch to Debug mode or print variables to the log.
-* **⏱️ Local XML Versioning:** Automatically saves recent XML code snapshots in your browser's local storage. Allows you to easily restore previous states if you accidentally break the layout.
+* **⏱️ Local XML Versioning & Visual Diff:** Automatically saves recent XML code snapshots in your browser's local storage. Includes a **built-in visual diff viewer** showing exact line additions/removals, allowing you to review changes safely before restoring.
 * **🌍 Language Context:** Switch preview languages on the fly to test report layouts across different active system languages.
 * **🛡️ Database Safe:** Uses SQL `SAVEPOINT` and `ROLLBACK` to ensure your database remains untouched during live rendering.
 * **🎯 Smart Record Search:** Easily find and fetch real records for preview testing by typing directly in the editor panel.
@@ -20,7 +20,7 @@ This tool provides two rendering engines to suit your development phase:
 Run this command in your terminal (inside your Odoo `custom_addons` directory) to download and extract the module instantly:
 
 ```bash
-curl -L -o release.zip https://github.com/cxsx-9/live-qweb-preview/archive/refs/tags/v1.0.1.zip && unzip -q release.zip && rm -rf live_qweb_preview && mv live-qweb-preview-* live_qweb_preview && rm release.zip
+curl -L -o release.zip https://github.com/cxsx-9/live-qweb-preview/archive/refs/tags/v1.1.0.zip && unzip -q release.zip && rm -rf live_qweb_preview && mv live-qweb-preview-* live_qweb_preview && rm release.zip
 ```
 
 > **Note:** Don't forget to restart your Odoo service and click **"Update Apps List"** before installing.
