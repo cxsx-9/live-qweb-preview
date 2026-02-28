@@ -1,0 +1,25 @@
+<odoo>
+    <record id="action_open_live_preview_url" model="ir.actions.act_url">
+        <field name="name">Open Live Preview</field>
+        <field name="url">/live_qweb/preview_page</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_view_form_extend_live_preview" model="ir.ui.view">
+        <field name="name">ir.ui.view.form.live.preview</field>
+        <field name="model">ir.ui.view</field>
+        <field name="inherit_id" ref="base.view_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/sheet" position="before">
+                <header attrs="{'invisible': [('type', '!=', 'qweb')]}">
+                    <button string="Open Live Preview" 
+                            name="%(live_qweb_preview.action_open_live_preview_url)d"
+                            type="action" 
+                            class="btn-primary"
+                            icon="fa-bolt"
+                            help="Launch a real-time dual-screen rendering window for this QWeb template."/>
+                </header>
+            </xpath>
+        </field>
+    </record>
+</odoo>

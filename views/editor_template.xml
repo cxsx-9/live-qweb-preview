@@ -1,0 +1,46 @@
+<odoo>
+    <template id="preview_window_template" name="Live PDF Preview">
+        <html style="margin: 0; padding: 0; width: 100%; height: 100%; background-color: #333739;">
+            <head>
+                <title>Live QWeb Preview</title>
+                <t t-call-assets="live_qweb_preview.assets_preview"/>
+                <style>
+                    body { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background-color: #333739; }
+                    .preview-container { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; position: relative; }
+                    
+                    #init_text { color: #94a3b8; text-align: center; z-index: 1; }
+                    #init_text h2 { margin: 0 0 10px 0; color: #e2e8f0; font-weight: 600; letter-spacing: 0.5px; }
+                    
+                    #loading_spinner { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #e2e8f0; z-index: 20; position: absolute; background: rgba(51, 55, 57, 0.8); width: 100%; height: 100%; backdrop-filter: blur(2px); }
+                    .spinner { width: 40px; height: 40px; border: 4px solid #1e293b; border-top-color: #e2e8f0; border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 15px; }
+                    @keyframes spin { to { transform: rotate(360deg); } }
+                    
+                    #error_box { position: absolute; top: 50%;left: 50%;transform: translate(-50%, -50%);width: 80%;max-width: 800px;max-height: 80vh;background: #ffffff; color: #1e1e1e; padding: 25px; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); font-family: monospace; overflow-y: auto; z-index: 50; }
+                    
+                    /* Utility classes */
+                    .hidden { display: none !important; }
+                    
+                    #pdf_iframe { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 10; background-color: transparent; }
+                </style>
+            </head>
+            <body>
+                <div class="preview-container">
+                    
+                    <div id="init_text">
+                        <h2>⚡ Live QWeb Standby</h2>
+                        <p style="font-size: 14px;">Waiting for rendering signal from the editor...</p>
+                    </div>
+
+                    <div id="loading_spinner" class="hidden">
+                        <div class="spinner"></div>
+                        <div style="font-size: 13px; font-weight: bold; letter-spacing: 2px;">RENDERING PREVIEW</div>
+                    </div>
+
+                    <div id="error_box" class="hidden"></div>
+
+                    <iframe id="pdf_iframe" class="hidden" src="about:blank" width="100%" height="100%" style="border: none;"></iframe>
+                </div>
+            </body>
+        </html>
+    </template>
+</odoo>
