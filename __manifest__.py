@@ -30,7 +30,6 @@ Note: This module is intended for internal development and testing environments.
             'live_qweb_preview/static/src/js/editor_sync.js',
         ],
         'live_qweb_preview.assets_preview': [
-            'live_qweb_preview/static/src/css/style.css',
             'live_qweb_preview/static/src/js/editor_sync.js',
         ]
     },
